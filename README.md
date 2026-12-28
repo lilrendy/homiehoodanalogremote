@@ -1,34 +1,54 @@
-# Analog Remote (by Homie Hood)
+# Analog Remote — User Guide / Hướng Dẫn Sử Dụng
 
-An analog console-style remote control Add On for **Universal Audio LUNA**, designed for both **Desktop** (`window`) and **Mobile / Tablet QR Remote** (`remote`).
+Control **Universal Audio LUNA** from your desktop or phone with a real analog console feel.  
+Điều khiển **Universal Audio LUNA** trên máy tính hoặc điện thoại với giao diện bàn mixer analog trực quan.
 
-## Features
+---
 
-- **Analog Meter Bridge & Transport:** Real-time `BAR | BEAT | TICK` counter, tempo & time signature readout, record tally LED, and tactile `RTZ`, `STOP`, `PLAY`, `REC`, `LOOP`, `UNDO`, `REDO` hardware buttons.
-- **Dual Master Analog VU Meters:** Smooth L/R analog VU meters driven by the Master bus.
-- **Channel Strips & Filtering:** Search channels by name or type, filter by `All`, `Armed`, or `Muted`, plus one-click `Clear Arms` and `Unmute All` (single undo step). Each strip features recessed Penny & Giles-style faders, pan controls, dB readout, `R` (Record Arm), `I` (Input Monitor), `MUTE`, `SOLO`, and `FX` access.
-- **Smart Hardware FX Rack:** Automatically detects inserted plugin types (**Channel Strip**, **Equalizer**, **Dynamics / Compressor**, **Time / Space**, **Tape / Saturation**) and groups parameters into hardware sections with:
-  - **Rotary Knobs** (`SSLish` blue knobs for EQ, `Wedge` black pointer knobs for Dynamics/Comp) with touch-friendly vertical drag & double-tap reset.
-  - **Tactile Toggle Buttons** for 2-state switches (`Filter`, `Phase`, `In/Bypass`, `Dip/Peak`, `Link`).
-  - **Segmented Mode Selectors** for multi-step parameters (`Ratio`, `Select`, `Meter`, `Speed`).
-- **Mobile Landscape Support:** Full-screen FX Rack and vertical scrolling support when rotating your phone to landscape.
+## English — User Guide
 
-## How to Use
+### 1. How to Install
+1. Go to the **[Releases](https://github.com/lilrendy/homiehoodanalogremote/releases)** page and download **`analog-remote.lunaaddon`**.
+2. **Double-click** the `.lunaaddon` file (or drag it into LUNA) to install it automatically.
+3. Open **LUNA**, then open **Analog Remote** from the **Add Ons** menu.
 
-1. **Install in LUNA:** Download `analog-remote.lunaaddon` from the [Releases](https://github.com/lilrendy/homiehoodanalogremote/releases) page and double-click it to install into LUNA (or install via LUNA Add On Manager).
-2. **Open on Desktop:** Open **Analog Remote** from LUNA's Add Ons menu. Click any channel's `FX (n)` button to open its hardware-style FX Rack drawer.
-3. **Use on Phone / Tablet (QR Remote):** Click the mobile/remote icon in the LUNA Add On title bar and scan the QR code with your phone on the same Wi-Fi network. Drag knobs up/down to adjust values and double-tap to reset to default.
+### 2. Using on Your Phone or Tablet (Wireless Remote)
+1. Make sure your phone and Mac/PC are on the **same Wi-Fi network**.
+2. Click the **Mobile / QR icon** in the top-left corner of the Analog Remote window inside LUNA.
+3. Scan the **QR code** with your phone's camera to open the remote in your browser.
+4. You can rotate your phone **horizontally (landscape)** and scroll up/down freely.
 
-## Development & Testing
+### 3. Main Controls
+- **Transport & Meter Bridge:** View `BAR | BEAT | TICK`, tempo, and control `RTZ`, `STOP`, `PLAY`, `REC`, `LOOP`, `UNDO`, `REDO`.
+- **Mixer Channels:** Drag faders and pan knobs, toggle `R` (Record Arm), `I` (Input Monitor), `MUTE`, `SOLO`, or filter channels (`All`, `Armed`, `Muted`, search by name).
+- **Smart FX Rack:** Click **`FX`** on any channel to open its plugins. Analog Remote automatically detects whether a plugin is an **EQ**, **Compressor**, or **Channel Strip** and groups its controls into analog hardware knobs and switches:
+  - **EQ:** Blue rotary knobs (`SSLish` style).
+  - **Compressor / Dynamics:** Black pointer knobs (`Wedge` style).
+  - **Drag up / down** on any knob to adjust; **double-tap / double-click** a knob to reset it to default.
 
-```sh
-npm install
-npm test                  # Run Vitest unit tests against Luna.MockEngine
-npx ua-builder serve      # Local preview at http://localhost:8790/
-npx ua-builder install    # Install into LUNA's Add Ons folder
-npx ua-builder pack       # Build analog-remote.lunaaddon
-```
+---
 
-## Credits
+## Tiếng Việt — Hướng Dẫn Sử Dụng
 
-- Rotary knob sprites from [JSAudioKnobs](https://github.com/ColinBD/JSAudioKnobs) (CC0 Public Domain).
+### 1. Cách Cài Đặt
+1. Vào mục **[Releases](https://github.com/lilrendy/homiehoodanalogremote/releases)** và tải tệp **`analog-remote.lunaaddon`**.
+2. **Nhấn đúp** vào tệp `.lunaaddon` vừa tải để cài trực tiếp vào **LUNA**.
+3. Mở **LUNA**, vào menu **Add Ons** và chọn **Analog Remote**.
+
+### 2. Điều Khiển Bằng Điện Thoại / Máy Tính Bảng (Qua Wi-Fi)
+1. Đảm bảo điện thoại và máy tính dùng **chung mạng Wi-Fi**.
+2. Bấm vào biểu tượng **Điện thoại / Mã QR** ở góc trên bên trái cửa sổ Analog Remote trong LUNA.
+3. Dùng camera điện thoại quét **mã QR** để mở bảng điều khiển ngay trên trình duyệt.
+4. Có thể xoay ngang điện thoại và cuộn lên/xuống thoải mái.
+
+### 3. Các Chức Năng Chính
+- **Thanh Transport & Đồng hồ:** Xem `BAR | BEAT | TICK`, tốc độ BPM và bấm `RTZ`, `STOP`, `PLAY`, `REC`, `LOOP`, `UNDO`, `REDO`.
+- **Bàn Mixer:** Kéo fader âm lượng, chỉnh pan, bật/tắt `R` (thu âm), `I` (nghe kiểm âm), `MUTE`, `SOLO`, tìm tên kênh hoặc lọc `Armed` / `Muted`.
+- **Mở & Chỉnh FX Thông Minh:** Bấm nút **`FX`** trên từng kênh để mở các plugin đang chèn. Hệ thống tự động nhận diện **EQ**, **Compressor** hay **Channel Strip** để chia thành núm vặn và nút bấm:
+  - **EQ:** dùng núm xoay màu xanh dương.
+  - **Compressor / Dynamics:** dùng núm mỏ chim màu đen.
+  - **Vuốt lên / xuống** trên núm để vặn; **chạm đúp 2 lần** để đưa về mặc định.
+
+---
+
+*Knob graphics from [JSAudioKnobs](https://github.com/ColinBD/JSAudioKnobs) (CC0 Public Domain).*
