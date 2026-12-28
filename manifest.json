@@ -1,0 +1,30 @@
+{
+  "package_name": "Analog Remote",
+  "id": "com.example.analog_remote",
+  "title": "Analog Remote",
+  "version": "0.1.0",
+  "manufacturer": "Antigravity",
+  "description": "Analog console style remote control for LUNA on desktop and mobile devices.",
+  "categories": [
+    "Control",
+    "Recording",
+    "Workflow"
+  ],
+  "sdk_version": "3.1.4",
+  "min_luna_version": "3.1.2",
+  "html": "index.html",
+  "target": "window",
+  "floating": true,
+  "show_with_session": true,
+  "unload_on_close": false,
+  "width": 940,
+  "height": 700,
+  "targets": [
+    "window",
+    "remote"
+  ],
+  "min_width": 320,
+  "min_height": 400,
+  "icon": "icon.png",
+  "screenshot": "screenshot.png"
+}

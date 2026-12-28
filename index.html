@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Analog Remote</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --chassis: #181a1e;
+      --faceplate-top: #2a2d33;
+      --faceplate-bot: #1e2025;
+      --seam: #0e1013;
+      --bezel: #0c0d0f;
+      --border: #363a42;
+      --blue-silk: #5596e6;
+      --vu-cream: #efe5c8;
+      --vu-cream-dim: #cbbd96;
+      --amber: #f2a93b;
+      --green-led: #4be37a;
+      --green-glow: rgba(75, 227, 122, 0.55);
+      --red-led: #f04848;
+      --red-glow: rgba(240, 72, 72, 0.55);
+      --text: #e2e5ea;
+      --muted-text: #8b919c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--chassis);
+      color: var(--text);
+      font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Top Console Header */
+    .meter-bridge {
+      background: linear-gradient(180deg, #2b2e35 0%, #1c1e23 100%);
+      border-bottom: 2px solid var(--seam);
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      flex: none;
+    }
+    .bridge-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand {
+      font-weight: 800; letter-spacing: 0.16em; font-size: 11px;
+      color: var(--blue-silk); text-transform: uppercase;
+      padding: 2px 8px; border: 1px solid #354760; border-radius: 3px; background: #14181f;
+    }
+    #session-name { font-weight: 600; color: var(--text); font-size: 13px; }
+    #tempo-readout {
+      font-family: Menlo, ui-monospace, monospace; font-variant-numeric: tabular-nums;
+      font-size: 12px; color: var(--muted-text); background: var(--bezel);
+      padding: 3px 8px; border-radius: 3px; border: 1px solid #2d3138;
+    }
+    .conn-pill {
+      margin-left: auto; display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted-text);
+    }
+    .conn-pill::before {
+      content: ''; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green-led); box-shadow: 0 0 8px var(--green-glow);
+    }
+    .conn-pill[data-state="warn"]::before { background: var(--amber); box-shadow: 0 0 8px rgba(242,169,59,0.5); }
+    .conn-pill[data-state="err"]::before { background: var(--red-led); box-shadow: 0 0 8px var(--red-glow); }
+
+    /* Fixed-width Counter + Hardware Transport */
+    .bridge-main { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .counter-bezel {
+      flex: none; width: 244px; justify-content: center;
+      background: var(--bezel); border: 1px solid #353941; border-radius: 5px;
+      padding: 7px 12px; display: flex; align-items: baseline; gap: 10px;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9);
+    }
+    .seg-group { display: flex; flex-direction: column; align-items: center; }
+    .seg-val {
+      font-family: Menlo, ui-monospace, monospace; font-variant-numeric: tabular-nums;
+      font-size: 24px; font-weight: 700; color: #f0e8d5;
+      text-shadow: 0 0 8px rgba(240, 232, 213, 0.25); line-height: 1; text-align: center;
+    }
+    #seg-bar, #seg-tick { width: 3.1ch; }
+    #seg-beat { width: 1.2ch; }
+    .seg-lbl { font-size: 8px; letter-spacing: 0.14em; color: #676d78; margin-top: 3px; }
+    .seg-sep { font-size: 20px; color: #434852; font-weight: 700; }
+
+    .tally {
+      flex: none; width: 11px; height: 11px; border-radius: 50%;
+      background: #2b1515; border: 1px solid #4d2222; margin-left: 2px;
+    }
+    .tally[data-on="true"] { background: var(--red-led); box-shadow: 0 0 12px var(--red-glow); }
+
+    .transport-bar { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+    .hw-btn {
+      font: inherit; font-weight: 700; font-size: 11px; letter-spacing: 0.08em;
+      padding: 9px 12px; min-width: 60px; border-radius: 4px;
+      border: 1px solid #444954;
+      background: linear-gradient(180deg, #3c4049 0%, #262930 100%);
+      color: var(--text); cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .hw-btn:active { transform: translateY(1px); }
+    .hw-btn.play[data-on="true"] {
+      background: linear-gradient(180deg, #2b8a4b 0%, #1c5e32 100%);
+      border-color: var(--green-led); color: #fff; box-shadow: 0 0 12px var(--green-glow);
+    }
+    .hw-btn.rec[data-on="true"] {
+      background: linear-gradient(180deg, #c23232 0%, #871e1e 100%);
+      border-color: #ff6b6b; color: #fff; box-shadow: 0 0 12px var(--red-glow);
+    }
+    .hw-btn.loop[data-on="true"] {
+      background: linear-gradient(180deg, #3567a8 0%, #224470 100%);
+      border-color: var(--blue-silk); color: #fff;
+    }
+
+    /* Filter Toolbar */
+    .toolbar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 14px; background: #16181c;
+      border-bottom: 1px solid var(--seam); flex-wrap: wrap; flex: none;
+    }
+    #search-input {
+      background: var(--bezel); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--text); padding: 5px 10px; font: inherit; width: 160px;
+    }
+    .filter-pill {
+      font: inherit; font-size: 11px; font-weight: 600;
+      padding: 4px 10px; border-radius: 4px;
+      border: 1px solid var(--border); background: #23262c; color: var(--muted-text); cursor: pointer;
+    }
+    .filter-pill.active { background: var(--blue-silk); border-color: var(--blue-silk); color: #0c1118; }
+    .util-actions { margin-left: auto; display: flex; gap: 6px; }
+
+    /* Workspace: Master VU Module + Console Channel Strips + FX Rack */
+    .workspace {
+      flex: 1; display: flex; min-height: 0;
+      background: #121417;
+    }
+
+    /* Left Analog VU Meter Module (A-Console style) */
+    .vu-module {
+      width: 174px; flex: none;
+      background: linear-gradient(180deg, var(--faceplate-top) 0%, var(--faceplate-bot) 100%);
+      border-right: 2px solid var(--seam);
+      padding: 10px 10px 12px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .vu-housing {
+      background: #0d0e10;
+      border: 2px solid #353942;
+      border-radius: 5px;
+      padding: 6px;
+      display: flex; flex-direction: column; gap: 6px;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.8);
+    }
+    .vu-face {
+      position: relative;
+      height: 76px;
+      border-radius: 3px;
+      background: radial-gradient(ellipse at 50% 90%, #f6eed4 0%, var(--vu-cream) 55%, var(--vu-cream-dim) 100%);
+      border: 1px solid #2b271e;
+      overflow: hidden;
+      box-shadow: inset 0 2px 8px rgba(45, 36, 18, 0.35);
+    }
+    .vu-svg { width: 100%; height: 100%; display: block; }
+    .vu-needle {
+      transform-origin: 80px 74px;
+      transform: rotate(-42deg);
+      transition: transform 55ms linear;
+    }
+    .vu-ch-tag {
+      position: absolute; bottom: 4px; left: 6px;
+      font-size: 9px; font-weight: 800; color: #544b39; letter-spacing: 0.08em;
+    }
+    .buss-label {
+      margin-top: auto;
+      border-top: 1px solid #353942;
+      padding-top: 10px;
+      text-align: center;
+    }
+    .buss-title { font-size: 10px; letter-spacing: 0.16em; color: var(--muted-text); font-weight: 700; }
+    .buss-model { font-size: 14px; font-weight: 800; letter-spacing: 0.14em; color: var(--text); margin-top: 4px; }
+    .buss-sub { font-size: 9px; letter-spacing: 0.14em; color: var(--blue-silk); margin-top: 2px; }
+
+    /* Console Channel Strips */
+    #console-strips {
+      flex: 1; display: flex; gap: 2px; padding: 0;
+      overflow-x: auto; overflow-y: hidden; align-items: stretch;
+      background: var(--seam);
+      -webkit-overflow-scrolling: touch;
+    }
+    .empty-console { margin: auto; color: var(--muted-text); font-size: 14px; }
+
+    .strip {
+      width: 104px; flex: none;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 6px 8px 10px;
+      background: linear-gradient(180deg, var(--faceplate-top) 0%, #22252b 50%, var(--faceplate-bot) 100%);
+      border-top: 3px solid var(--strip-color, var(--blue-silk));
+    }
+    .strip.master {
+      background: linear-gradient(180deg, #30333b 0%, #202228 100%);
+      border-top-color: var(--amber);
+    }
+    .strip.fx-selected {
+      box-shadow: inset 0 0 0 1px var(--blue-silk);
+    }
+
+    /* Recessed Dark LCD Name / dB Header */
+    .scribble {
+      width: 100%;
+      background: #0d0e11;
+      color: #f0f3f7;
+      border: 1px solid #3a3f4a;
+      font-weight: 700; font-size: 11px; text-align: center;
+      padding: 4px 5px; border-radius: 3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.8);
+    }
+    .strip-kind {
+      font-size: 9px; letter-spacing: 0.14em; color: var(--blue-silk); font-weight: 700;
+    }
+
+    /* Pan Pot */
+    .pan-section { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .pan-wrap { display: flex; gap: 4px; width: 100%; max-width: 100%; justify-content: center; }
+    .pan-slider {
+      -webkit-appearance: none; appearance: none;
+      width: 78px; max-width: 100%; min-width: 0; height: 14px; background: transparent; cursor: ew-resize;
+    }
+    .pan-wrap.stereo .pan-slider { width: 38px; flex: 1; }
+    .pan-slider::-webkit-slider-runnable-track {
+      height: 5px; border-radius: 3px; background: #07080a;
+      border: 1px solid #353942; box-shadow: inset 0 1px 3px #000;
+    }
+    .pan-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 15px; height: 15px; border-radius: 50%; margin-top: -6px;
+      background:
+        linear-gradient(90deg, transparent 43%, #f4f1ea 45%, #f4f1ea 55%, transparent 57%),
+        radial-gradient(circle at 35% 30%, #686f7c 0%, #2b2f37 60%, #15171c 100%);
+      border: 1px solid #0c0d10;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.85), inset 0 1px 1px rgba(255,255,255,0.28);
+    }
+    .pan-readout { font-family: Menlo, monospace; font-size: 9px; color: var(--muted-text); min-height: 1.1em; }
+
+    /* A-Console Fader Bay: Silkscreen Ticks + Recessed Slot + Silver Aluminum Cap */
+    .fader-bay {
+      flex: 1; min-height: 165px; width: 100%;
+      display: flex; align-items: stretch; justify-content: space-between;
+      gap: 2px; padding: 6px 4px;
+      background: transparent;
+    }
+    .scale-ticks {
+      display: flex; flex-direction: column; justify-content: space-between;
+      font-size: 8px; font-family: Menlo, monospace; color: #b5bac4;
+      padding: 6px 2px 6px 0; text-align: right; min-width: 22px;
+    }
+    .fader-track-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      padding: 10px 0;
+    }
+    .fader-track-wrap::before,
+    .fader-track-wrap::after {
+      content: '+';
+      position: absolute;
+      left: 50%; transform: translateX(-50%) rotate(15deg);
+      width: 9px; height: 9px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #464b54, #14161a);
+      border: 1px solid #090a0c;
+      color: #090a0c; font-size: 8px; font-weight: 900; line-height: 7px; text-align: center;
+      pointer-events: none;
+    }
+    .fader-track-wrap::before { top: 0; }
+    .fader-track-wrap::after { bottom: 0; }
+    .fader {
+      -webkit-appearance: none; appearance: none;
+      writing-mode: vertical-lr; direction: rtl;
+      width: 34px; height: 100%; background: transparent; cursor: ns-resize; margin: 0;
+    }
+    .fader::-webkit-slider-runnable-track {
+      -webkit-appearance: none; appearance: none;
+      width: 6px; border-radius: 3px;
+      background: #020304;
+      border: 1px solid #2b2f37;
+      box-shadow: inset 0 0 6px #000;
+    }
+    .fader::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 30px; height: 34px; border-radius: 2px;
+      margin-left: -13px;
+      background: linear-gradient(
+        180deg,
+        #737985 0%,
+        #4a4f59 10%,
+        #666c78 16%,
+        #3a3e47 22%,
+        #606672 28%,
+        #363a42 34%,
+        #15171b 42%,
+        #f7f8fa 46%,
+        #ffffff 54%,
+        #c8cdd6 58%,
+        #4c525c 64%,
+        #7c8391 72%,
+        #484e58 80%,
+        #6c7380 88%,
+        #2b2f37 100%
+      );
+      border: 1px solid #0b0c0e;
+      box-shadow:
+        0 6px 12px rgba(0,0,0,0.92),
+        0 2px 3px rgba(0,0,0,0.85),
+        inset 1px 0 0 rgba(255,255,255,0.22),
+        inset -1px 0 0 rgba(0,0,0,0.45);
+    }
+
+    .meter { display: flex; gap: 2px; padding: 2px; background: #0a0b0d; border: 1px solid #2d3138; border-radius: 2px; }
+    .meter .stream { position: relative; width: 5px; background: #181a1f; overflow: hidden; }
+    .meter .stream i, .meter .stream u, .meter .stream b {
+      position: absolute; inset: 0; transform: translateY(100%); will-change: transform;
+    }
+    .meter .stream i { overflow: hidden; }
+    .meter .stream u {
+      transform: translateY(-100%);
+      background: linear-gradient(to top, #3cc468 0 70%, #f2a93b 70% 90%, #f04848 90%);
+    }
+    .meter .stream b::after { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: #fff; }
+    .meter.clip .stream { box-shadow: inset 0 0 0 1px var(--red-led); }
+
+    .db-led {
+      font-family: Menlo, monospace; font-variant-numeric: tabular-nums;
+      font-size: 11px; color: #f0f3f7; background: var(--bezel);
+      padding: 2px 6px; border-radius: 3px; min-width: 58px;
+      text-align: center; border: 1px solid #353942;
+    }
+
+    /* Bottom Hardware Switch Bay */
+    .switch-box {
+      width: 100%;
+      background: #17191d;
+      border: 1px solid #2e323b;
+      border-radius: 4px;
+      padding: 5px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .switch-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
+    .sw-spacer { height: 22px; display: block; width: 100%; }
+    .sw {
+      min-width: 0; width: 100%; padding: 0 2px; height: 22px; border-radius: 3px;
+      font-size: 9px;
+      border: 1px solid #484d57;
+      background: linear-gradient(180deg, #d8dce3 0%, #9ca2ad 100%);
+      color: #16181c; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.7);
+    }
+    .sw-fx {
+      width: 100%; flex: none; height: 21px; font-size: 10px;
+      background: linear-gradient(180deg, #2d3139 0%, #1f2228 100%);
+      color: var(--muted-text); border-color: #3d424d;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .sw-fx[data-has-fx="true"] { border-color: var(--blue-silk); color: var(--blue-silk); }
+    .sw-arm[data-on="true"] { background: var(--red-led); border-color: #ff8080; color: #fff; box-shadow: 0 0 10px var(--red-glow); }
+    .sw-mon[data-on="true"] { background: var(--blue-silk); border-color: #8cc0ff; color: #09131f; box-shadow: 0 0 10px rgba(85,150,230,0.5); }
+    .sw-mute[data-on="true"] { background: var(--red-led); border-color: #ff8080; color: #fff; box-shadow: 0 0 10px var(--red-glow); }
+    .sw-solo[data-on="true"] { background: var(--green-led); border-color: #9cffba; color: #071f0e; box-shadow: 0 0 10px var(--green-glow); }
+
+    /* FX Rack Drawer */
+    #fx-drawer {
+      width: 0; overflow: hidden;
+      background: #17191e; border-left: 0 solid var(--seam);
+      display: flex; flex-direction: column; transition: width 160ms ease;
+    }
+    #fx-drawer.open { width: 420px; border-left-width: 2px; }
+    .fx-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; background: #23262d; border-bottom: 1px solid var(--seam);
+    }
+    #fx-channel-name { font-weight: 700; font-size: 12px; color: var(--blue-silk); letter-spacing: 0.06em; }
+    #fx-close { flex: none; width: 28px; height: 24px; }
+    #fx-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 12px; }
+    .fx-empty, .fx-no-params { color: var(--muted-text); font-size: 12px; padding: 8px 0; }
+    .fx-card {
+      background: linear-gradient(180deg, #272a32 0%, #1b1d23 100%);
+      border: 1px solid #3c424d; border-radius: 6px; padding: 10px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .fx-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #2e333c; }
+    .fx-title-wrap { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+    .fx-meta-row { display: flex; align-items: center; gap: 6px; }
+    .fx-slot-tag { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-text); }
+    .fx-cat-badge {
+      font-size: 8px; font-weight: 700; letter-spacing: 0.09em; padding: 1px 6px;
+      border-radius: 3px; border: 1px solid transparent; text-transform: uppercase;
+    }
+    .cat-strip { background: rgba(212,155,66,0.16); border-color: rgba(212,155,66,0.45); color: #f0be6e; }
+    .cat-eq { background: rgba(98,176,255,0.16); border-color: rgba(98,176,255,0.45); color: #7ec2ff; }
+    .cat-comp { background: rgba(242,87,87,0.16); border-color: rgba(242,87,87,0.45); color: #ff8e8e; }
+    .cat-space { background: rgba(176,120,255,0.16); border-color: rgba(176,120,255,0.45); color: #c8a2ff; }
+    .cat-sat { background: rgba(235,130,60,0.16); border-color: rgba(235,130,60,0.45); color: #ffaa70; }
+    .cat-fx { background: rgba(154,162,175,0.16); border-color: rgba(154,162,175,0.4); color: #cfd5df; }
+    .fx-name { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f1f4f9; }
+    .fx-bypass { flex: none; width: 58px; }
+    .fx-bypass[data-bypassed="false"] { background: var(--green-led); border-color: #9cffba; color: #071f0e; }
+    .fx-bypass[data-bypassed="true"] { background: #3b2022; border-color: #b5454b; color: #ffb3b8; }
+
+    /* Hardware FX Sections, Knobs & Switches */
+    .fx-params { display: flex; flex-direction: column; gap: 10px; }
+    .fx-section {
+      background: rgba(12, 14, 18, 0.45);
+      border: 1px solid #2c3039; border-radius: 5px; padding: 8px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .fx-section-title {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.12em; color: var(--blue-silk);
+      text-transform: uppercase; border-bottom: 1px solid #262a32; padding-bottom: 4px;
+    }
+    .fx-toggle-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fx-toggle-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-width: 72px; flex: 1 1 82px; padding: 5px 6px; border-radius: 4px;
+      background: #232730; border: 1px solid #3c424e; color: #b7becb; cursor: pointer;
+      transition: background 120ms, border-color 120ms, color 120ms;
+    }
+    .fx-toggle-btn:hover { border-color: #5b6476; }
+    .fx-toggle-btn[data-on="true"] {
+      background: linear-gradient(180deg, #273e55 0%, #1c2d3e 100%);
+      border-color: var(--blue-silk); color: #ffffff;
+      box-shadow: 0 0 8px rgba(98, 176, 255, 0.28);
+    }
+    .fx-toggle-lbl { font-size: 9px; letter-spacing: 0.04em; color: #9aa2af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .fx-toggle-btn[data-on="true"] .fx-toggle-lbl { color: #b8dcff; }
+    .fx-toggle-val { font-family: Menlo, monospace; font-size: 10px; font-weight: 700; margin-top: 2px; }
+
+    .fx-seg-row { display: flex; flex-direction: column; gap: 4px; }
+    .fx-seg-label { font-size: 10px; color: #cfd3db; }
+    .fx-seg-group { display: flex; gap: 4px; flex-wrap: wrap; }
+    .fx-seg-btn {
+      flex: 1 1 auto; padding: 4px 7px; font-size: 10px; font-family: Menlo, monospace;
+      background: #22252d; border: 1px solid #3a404c; border-radius: 3px; color: #b5bcc9; cursor: pointer;
+    }
+    .fx-seg-btn[data-active="true"] {
+      background: var(--blue-silk); border-color: #b5dcff; color: #091522; font-weight: 700;
+    }
+
+    .fx-knob-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+      gap: 10px 6px; align-items: start;
+    }
+    .fx-knob-cell {
+      min-width: 0;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      user-select: none; -webkit-user-select: none;
+    }
+    .fx-knob-label {
+      font-size: 10px; color: #cfd3db; text-align: center; width: 100%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .fx-knob-wrap {
+      position: relative; width: 56px; height: 56px;
+      display: grid; place-items: center; cursor: ns-resize; outline: none;
+      background-repeat: no-repeat;
+      background-size: 100% 5100%;
+      background-position: 0% 0%;
+      background-image: url('./assets/knobs/Silver_85.png');
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.65));
+    }
+    .fx-knob-wrap[data-sprite="sslish"] { background-image: url('./assets/knobs/SSLish_85.png'); }
+    .fx-knob-wrap[data-sprite="wedge"] { background-image: url('./assets/knobs/Wedge_85.png'); }
+    .fx-knob-wrap[data-sprite="vintage"] { background-image: url('./assets/knobs/Vintage_85.png'); }
+    .fx-knob-wrap[data-sprite="silver"] { background-image: url('./assets/knobs/Silver_85.png'); }
+    .fx-knob-wrap[data-sprite="redscale"] { background-image: url('./assets/knobs/RedScale_85.png'); }
+    .fx-knob-wrap:focus-visible {
+      outline: 2px solid var(--blue-silk); outline-offset: 2px; border-radius: 50%;
+    }
+    .fx-knob-val {
+      font-family: Menlo, monospace; font-size: 10px; color: #e8c78a;
+      text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    body.is-remote .fx-knob-wrap { width: 62px; height: 62px; }
+
+    /* Mobile / QR Remote Mode */
+    body.is-remote .vu-module { display: none; }
+    body.is-remote .hw-btn { padding: 9px 6px; min-width: 0; min-height: 38px; font-size: 11px; }
+    body.is-remote .sw { height: 28px; font-size: 11px; }
+    body.is-remote .strip { width: 108px; }
+    body.is-remote #fx-drawer.open { position: fixed; inset: 0; width: 100%; height: 100dvh; z-index: 20; }
+    body.is-remote #fx-list { -webkit-overflow-scrolling: touch; }
+
+    @media (max-height: 560px) {
+      body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+      }
+      .workspace { min-height: 440px; flex: 1 0 auto; }
+      #console-strips { overflow-x: auto; overflow-y: visible; }
+    }
+
+    @media (max-width: 640px) {
+      .meter-bridge { padding: 8px 10px; gap: 6px; }
+      .bridge-main { flex-direction: column; align-items: stretch; gap: 6px; }
+      .counter-bezel { width: 100%; padding: 6px 10px; }
+      .seg-val { font-size: 20px; }
+      .transport-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+      .toolbar { padding: 6px 10px; gap: 6px; }
+      #search-input { flex: 1; min-width: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="meter-bridge">
+    <div class="bridge-top">
+      <span class="brand">Homie Hood Remote Analog Control</span>
+      <span id="session-name">Connecting…</span>
+      <span id="tempo-readout">-- BPM · -/-</span>
+      <span id="conn-status" class="conn-pill" data-state="warn">CONNECTING</span>
+    </div>
+    <div class="bridge-main">
+      <div class="counter-bezel">
+        <div class="seg-group"><span id="seg-bar" class="seg-val">---</span><span class="seg-lbl">BAR</span></div>
+        <span class="seg-sep">|</span>
+        <div class="seg-group"><span id="seg-beat" class="seg-val">-</span><span class="seg-lbl">BEAT</span></div>
+        <span class="seg-sep">|</span>
+        <div class="seg-group"><span id="seg-tick" class="seg-val">---</span><span class="seg-lbl">TICK</span></div>
+        <div id="tally-rec" class="tally" title="Record Tally"></div>
+      </div>
+      <div class="transport-bar">
+        <button id="btn-rtz" class="hw-btn">RTZ</button>
+        <button id="btn-stop" class="hw-btn">STOP</button>
+        <button id="btn-play" class="hw-btn play">PLAY</button>
+        <button id="btn-rec" class="hw-btn rec">REC</button>
+        <button id="btn-loop" class="hw-btn loop">LOOP</button>
+        <button id="btn-undo" class="hw-btn">UNDO</button>
+        <button id="btn-redo" class="hw-btn">REDO</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input id="search-input" type="search" placeholder="Find channel…">
+    <button class="filter-pill active" data-filter="all">All</button>
+    <button class="filter-pill" data-filter="armed">Armed</button>
+    <button class="filter-pill" data-filter="muted">Muted</button>
+    <div class="util-actions">
+      <button id="btn-disarm-all" class="filter-pill">Clear Arms</button>
+      <button id="btn-unmute-all" class="filter-pill">Unmute All</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <aside class="vu-module">
+      <div class="vu-housing">
+        <div class="vu-face">
+          <svg class="vu-svg" viewBox="0 0 160 76">
+            <path d="M 41.8 35.8 A 54 54 0 0 1 96.7 22.6" fill="none" stroke="#2d261a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 96.7 22.6 A 54 54 0 0 1 118.2 35.8" fill="none" stroke="#c9362b" stroke-width="3" stroke-linecap="round"/>
+            <text x="32" y="29" font-size="8" fill="#463e2d" font-weight="700">20</text>
+            <text x="56" y="18" font-size="8" fill="#463e2d" font-weight="700">7</text>
+            <text x="78" y="14" font-size="8" fill="#463e2d" font-weight="700">3</text>
+            <text x="97" y="18" font-size="8" fill="#c9362b" font-weight="700">0</text>
+            <text x="119" y="29" font-size="8" fill="#c9362b" font-weight="700">+3</text>
+            <text x="73" y="54" font-size="7" fill="#6b5e47" font-weight="700">VU</text>
+            <line id="vu-needle-l" class="vu-needle" x1="80" y1="74" x2="80" y2="16" stroke="#1b1812" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="80" cy="74" r="5" fill="#2a241a"/>
+          </svg>
+          <span class="vu-ch-tag">L</span>
+        </div>
+        <div class="vu-face">
+          <svg class="vu-svg" viewBox="0 0 160 76">
+            <path d="M 41.8 35.8 A 54 54 0 0 1 96.7 22.6" fill="none" stroke="#2d261a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 96.7 22.6 A 54 54 0 0 1 118.2 35.8" fill="none" stroke="#c9362b" stroke-width="3" stroke-linecap="round"/>
+            <text x="32" y="29" font-size="8" fill="#463e2d" font-weight="700">20</text>
+            <text x="56" y="18" font-size="8" fill="#463e2d" font-weight="700">7</text>
+            <text x="78" y="14" font-size="8" fill="#463e2d" font-weight="700">3</text>
+            <text x="97" y="18" font-size="8" fill="#c9362b" font-weight="700">0</text>
+            <text x="119" y="29" font-size="8" fill="#c9362b" font-weight="700">+3</text>
+            <text x="73" y="54" font-size="7" fill="#6b5e47" font-weight="700">VU</text>
+            <line id="vu-needle-r" class="vu-needle" x1="80" y1="74" x2="80" y2="16" stroke="#1b1812" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="80" cy="74" r="5" fill="#2a241a"/>
+          </svg>
+          <span class="vu-ch-tag">R</span>
+        </div>
+      </div>
+      <div class="buss-label">
+        <div class="buss-title">BUSS MODULE</div>
+        <div class="buss-model">HOMIE HOOD</div>
+        <div class="buss-sub">MASTER VU</div>
+      </div>
+    </aside>
+
+    <main id="console-strips"></main>
+
+    <aside id="fx-drawer">
+      <div class="fx-header">
+        <span id="fx-channel-name">FX RACK</span>
+        <button id="fx-close" class="sw">✕</button>
+      </div>
+      <div id="fx-list"></div>
+    </aside>
+  </div>
+
+  <script src="vendor/luna.global.js"></script>
+  <script src="logic.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
