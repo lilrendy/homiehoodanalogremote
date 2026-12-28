@@ -481,8 +481,8 @@ const $ = (id) => document.getElementById(id);
     if (row.isTrack) {
       const armBtn = el.querySelector('.sw-arm');
       const monBtn = el.querySelector('.sw-mon');
-      armBtn.onclick = () => ch.recordEnabled.toggle().catch(report);
-      monBtn.onclick = () => ch.inputMonitor.toggle().catch(report);
+      armBtn.onclick = () => ch.recordEnabled.set(!(ch.recordEnabled.value === true)).catch(report);
+      monBtn.onclick = () => ch.inputMonitor.set(!(ch.inputMonitor.value === true)).catch(report);
       const paintTrackSwitches = () => {
         armBtn.dataset.on = String(ch.recordEnabled.value === true);
         monBtn.dataset.on = String(ch.inputMonitor.value === true);
@@ -534,7 +534,7 @@ const $ = (id) => document.getElementById(id);
     $('btn-stop').onclick = () => t.stop().catch(report);
     $('btn-play').onclick = () => t.play().catch(report);
     $('btn-rec').onclick = () => t.toggleRecord().catch(report);
-    $('btn-loop').onclick = () => t.looping.toggle().catch(report);
+    $('btn-loop').onclick = () => t.looping.set(!(t.looping.value === true)).catch(report);
     $('btn-disarm-all').onclick = () => AddOnLogic.clearAllArms(s).catch(report);
     $('btn-unmute-all').onclick = () => AddOnLogic.unmuteAll(s).catch(report);
 
