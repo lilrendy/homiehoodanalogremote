@@ -2,8 +2,8 @@
   "package_name": "Analog Remote",
   "id": "com.example.analog_remote",
   "title": "Analog Remote",
-  "version": "0.1.0",
-  "manufacturer": "Antigravity",
+  "version": "0.1.1",
+  "manufacturer": "Homie Hood",
   "description": "Analog console style remote control for LUNA on desktop and mobile devices.",
   "categories": [
     "Control",
