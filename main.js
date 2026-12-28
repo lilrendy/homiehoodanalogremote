@@ -533,7 +533,7 @@ const $ = (id) => document.getElementById(id);
     $('btn-rtz').onclick = () => t.returnToZero().catch(report);
     $('btn-stop').onclick = () => t.stop().catch(report);
     $('btn-play').onclick = () => t.play().catch(report);
-    $('btn-rec').onclick = () => t.recordEnabled.toggle().catch(report);
+    $('btn-rec').onclick = () => t.toggleRecord().catch(report);
     $('btn-loop').onclick = () => t.looping.toggle().catch(report);
     $('btn-disarm-all').onclick = () => AddOnLogic.clearAllArms(s).catch(report);
     $('btn-unmute-all').onclick = () => AddOnLogic.unmuteAll(s).catch(report);
