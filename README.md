@@ -21,6 +21,7 @@ Control **Universal Audio LUNA** from your desktop or phone with a real analog c
 ### 3. Main Controls
 - **Transport & Meter Bridge:** View `BAR | BEAT | TICK`, tempo, and control `RTZ`, `STOP`, `PLAY`, `REC`, `LOOP`, `UNDO`, `REDO`.
 - **Mixer Channels:** Drag faders and pan knobs, toggle `R` (Record Arm), `I` (Input Monitor), `MUTE`, `SOLO`, or filter channels (`All`, `Armed`, `Muted`, search by name).
+- **LUNA-style Level Meters:** Every channel strip has a vertical dB meter (0 → -60 dB scale, gradient bar, red clip light, held peak line) on both the desktop window and the phone remote. Click/tap a meter to clear its clip light.
 - **Smart FX Rack:** Click **`FX`** on any channel to open its plugins. Analog Remote automatically detects whether a plugin is an **EQ**, **Compressor**, or **Channel Strip** and groups its controls into analog hardware knobs and switches:
   - **EQ:** Blue rotary knobs (`SSLish` style).
   - **Compressor / Dynamics:** Black pointer knobs (`Wedge` style).
@@ -44,6 +45,7 @@ Control **Universal Audio LUNA** from your desktop or phone with a real analog c
 ### 3. Các Chức Năng Chính
 - **Thanh Transport & Đồng hồ:** Xem `BAR | BEAT | TICK`, tốc độ BPM và bấm `RTZ`, `STOP`, `PLAY`, `REC`, `LOOP`, `UNDO`, `REDO`.
 - **Bàn Mixer:** Kéo fader âm lượng, chỉnh pan, bật/tắt `R` (thu âm), `I` (nghe kiểm âm), `MUTE`, `SOLO`, tìm tên kênh hoặc lọc `Armed` / `Muted`.
+- **Meter Âm Lượng Kiểu LUNA:** Mỗi dải kênh có thanh meter dọc theo thang dB (0 → -60 dB, dải màu gradient, đèn clip đỏ, vạch peak giữ đỉnh) trên cả cửa sổ máy tính lẫn trình duyệt điện thoại. Bấm vào meter để tắt đèn clip.
 - **Mở & Chỉnh FX Thông Minh:** Bấm nút **`FX`** trên từng kênh để mở các plugin đang chèn. Hệ thống tự động nhận diện **EQ**, **Compressor** hay **Channel Strip** để chia thành núm vặn và nút bấm:
   - **EQ:** dùng núm xoay màu xanh dương.
   - **Compressor / Dynamics:** dùng núm mỏ chim màu đen.

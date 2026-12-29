@@ -1,6 +1,41 @@
 // Analog Remote: pure engine/data logic (no DOM), exercised by Vitest against Luna.MockEngine.
 
 const AddOnLogic = {
+  /** LUNA-style channel meter dB scale, top to bottom, ending at -∞ (-144 dB). */
+  METER_SCALE_DB: [0, -3, -6, -9, -12, -15, -18, -21, -27, -36, -46, -60, -144],
+
+  /**
+   * Where a dB value sits on the meter, 0 (bottom) to 1 (top).
+   * Like LUNA's strip meter: the top 60% carries 0..-24 dB, the next 35% carries -24..-60 dB
+   * and the bottom 5% is below -60 dB (the ∞ mark).
+   */
+  meterDbToPosition(db) {
+    if (!Number.isFinite(db) || db <= -144) return 0;
+    if (db >= 0) return 1;
+    if (db >= -24) return 1 - (-db / 24) * 0.6;
+    if (db >= -60) return 0.4 - ((-db - 24) / 36) * 0.35;
+    return 0.05 - ((-db - 60) / 84) * 0.05;
+  },
+
+  /** dB value at a 0..1 meter level (the meter's 0..1 display taper). */
+  meterLevelToDb(level) {
+    const l = Math.max(0, Math.min(1, Number(level) || 0));
+    if (l <= 0) return -Infinity;
+    if (l >= 1) return 0;
+    if (l >= 0.4) return -((1 - l) / 0.6) * 24;
+    if (l >= 0.05) return -24 - ((0.4 - l) / 0.35) * 36;
+    return -60 - ((0.05 - l) / 0.05) * 84;
+  },
+
+  /** Tick marks for the LUNA-style meter: dB value, label (no minus sign, as in LUNA) and top offset in %. */
+  meterScaleMarks() {
+    return AddOnLogic.METER_SCALE_DB.map((db) => ({
+      db,
+      label: db <= -144 ? '∞' : String(Math.abs(db)),
+      top: Math.round((1 - AddOnLogic.meterDbToPosition(db)) * 10000) / 100,
+    }));
+  },
+
   /** Format transport state for the console meter bridge. */
   transportState(transport) {
     const loc = transport.location.value;

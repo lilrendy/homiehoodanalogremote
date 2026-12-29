@@ -38,6 +38,62 @@ describe('Analog Remote', () => {
     });
   });
 
+  it('places the LUNA meter dB scale from 0 dB at the top to ∞ at the bottom', () => {
+    const marks = logic.meterScaleMarks();
+    expect(marks.map((m) => m.label)).toEqual(['0', '3', '6', '9', '12', '15', '18', '21', '27', '36', '46', '60', '∞']);
+    expect(marks[0].top).toBe(0);
+    expect(marks[marks.length - 1].top).toBe(100);
+    for (let i = 1; i < marks.length; i++) {
+      expect(marks[i].top).toBeGreaterThan(marks[i - 1].top);
+      expect(marks[i].top - marks[i - 1].top).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(logic.meterDbToPosition(6)).toBe(1);
+    expect(logic.meterDbToPosition(-24)).toBeCloseTo(0.4, 6);
+    expect(logic.meterDbToPosition(-60)).toBeCloseTo(0.05, 6);
+    expect(logic.meterDbToPosition(-Infinity)).toBe(0);
+    for (const db of [0, -3, -12, -24, -46, -60, -100]) {
+      expect(logic.meterLevelToDb(logic.meterDbToPosition(db))).toBeCloseTo(db, 6);
+    }
+    expect(logic.meterLevelToDb(0)).toBe(-Infinity);
+    expect(logic.meterLevelToDb(1.5)).toBe(0);
+  });
+
+  it('subscribes to channel meters and reads level, peak and clip on each push', async () => {
+    const { engine, session } = await connected();
+    const track = session.tracks.byId('Lead Vox');
+    const bus = session.buses.items[0];
+    const pushes = [];
+    const capture = (ch) => () => pushes.push({
+      path: ch.meter.path,
+      level: ch.meter.level.value,
+      peak: ch.meter.peak.value,
+      clip: ch.meter.clip.value,
+    });
+    const releases = [track.meter.onChange(capture(track)), bus.meter.onChange(capture(bus))];
+
+    const lastPush = (ch) => pushes.filter((p) => p.path === ch.meter.path).at(-1);
+
+    engine.setValue(track.meter.path, 'level', [0.5]);
+    await engine.settled();
+    await new Promise((r) => setTimeout(r, 80));
+    expect(lastPush(track)).toMatchObject({ level: [0.5] });
+
+    engine.setValue(track.meter.path, 'level', [0.4]);
+    engine.setValue(track.meter.path, 'peak', [0.8]);
+    engine.setValue(track.meter.path, 'clip', [1]);
+    await engine.settled();
+    await new Promise((r) => setTimeout(r, 80));
+    expect(lastPush(track)).toMatchObject({ level: [0.4], peak: [0.8], clip: [1] });
+
+    engine.setValue(bus.meter.path, 'peak', [0.9, 0.6]);
+    engine.setValue(bus.meter.path, 'level', [0.25, 0.75]);
+    await engine.settled();
+    await new Promise((r) => setTimeout(r, 80));
+    expect(lastPush(bus)).toMatchObject({ level: [0.25, 0.75], peak: [0.9, 0.6] });
+
+    for (const release of releases) release();
+  });
+
   it('filters channels by search query and mute/arm mode', async () => {
     const { engine, session } = await connected();
     await session.tracks.byId('Lead Vox').mute.toggle();

@@ -353,7 +353,10 @@ const $ = (id) => document.getElementById(id);
         <div class="fader-track-wrap">
           <input class="fader" type="range" min="0" max="1000" step="1" aria-label="Fader">
         </div>
-        <div class="meter"></div>
+        <div class="luna-meter">
+          <div class="meter" role="img" aria-label="Level meter" title="Level meter — click to clear clip"></div>
+          <div class="meter-scale" aria-hidden="true"></div>
+        </div>
       </div>
       <div class="db-led"></div>
       <div class="switch-box">
@@ -415,15 +418,35 @@ const $ = (id) => document.getElementById(id);
     paintDb();
     group.on(ch.gain.display, paintDb);
 
-    // Live meter (transform-only per docs/DRAWING.md)
+    // Live LUNA-style dB meter: full-height gradient window moved by transforms only
+    // (docs/DRAWING.md), LUNA's peak-hold line and clip flag, plus the dB scale ticks.
     const meterEl = el.querySelector('.meter');
-    let streams = [];
-    let heldPeaks = [];
-    let peakTimers = [];
-    const ensureStreams = (n) => {
+    const meterScaleEl = el.querySelector('.meter-scale');
+    for (const mark of AddOnLogic.meterScaleMarks()) {
+      const tick = document.createElement('span');
+      tick.className = 'meter-tick';
+      tick.dataset.db = String(mark.db);
+      tick.style.top = `${mark.top}%`;
+      tick.textContent = mark.label;
+      meterScaleEl.append(tick);
+    }
+
+    const streams = [];
+    const unlit = (level) => `${((1 - Math.min(1, Math.max(0, Number(level) || 0))) * 100).toFixed(1)}%`;
+    const drawBar = (s, level) => {
+      const off = unlit(level);
+      s.i.style.transform = `translateY(${off})`;
+      s.u.style.transform = `translateY(-${off})`;
+    };
+    const drawPeak = (idx, level) => {
+      streams[idx].b.style.transform = `translateY(${unlit(level)})`;
+    };
+    const ensureStreams = (count) => {
+      const n = Math.max(1, Math.min(8, Math.round(count) || 1));
       if (streams.length === n) return;
       meterEl.replaceChildren();
-      streams = Array.from({ length: n }, () => {
+      streams.length = 0;
+      for (let idx = 0; idx < n; idx++) {
         const s = document.createElement('div');
         s.className = 'stream';
         const i = document.createElement('i');
@@ -432,37 +455,30 @@ const $ = (id) => document.getElementById(id);
         i.append(u);
         s.append(i, b);
         meterEl.append(s);
-        return { i, u, b };
-      });
-      heldPeaks = new Array(n).fill(0);
-      peakTimers = new Array(n).fill(0);
+        streams.push({ i, u, b });
+      }
     };
+    ensureStreams(ch.meter ? (ch.meter.numStreams?.value ?? ch.meter.level?.value?.length ?? 1) : 1);
     if (ch.meter) {
-      group.on(ch.meter, (m) => {
-        const levels = m?.levels ?? [];
-        ensureStreams(levels.length || 1);
-        let clipped = false;
-        for (let idx = 0; idx < levels.length; idx++) {
-          const v = Math.max(0, Math.min(1, levels[idx] ?? 0));
-          if (v >= 0.99) clipped = true;
-          const pct = (1 - v) * 100;
-          streams[idx].i.style.transform = `translateY(${pct}%)`;
-          streams[idx].u.style.transform = `translateY(-${pct}%)`;
-          if (v >= heldPeaks[idx]) {
-            heldPeaks[idx] = v;
-            clearTimeout(peakTimers[idx]);
-            peakTimers[idx] = setTimeout(() => {
-              heldPeaks[idx] = 0;
-              if (streams[idx]) streams[idx].b.style.transform = 'translateY(100%)';
-            }, 1400);
-          }
-          const peakPct = (1 - heldPeaks[idx]) * 100;
-          streams[idx].b.style.transform = `translateY(${peakPct}%)`;
-        }
-        meterEl.classList.toggle('clip', clipped);
+      // Meter.onChange passes no arguments: read the meter's props inside each listener.
+      group.on(ch.meter, () => {
+        const levels = ch.meter.level.value ?? [];
+        ensureStreams(ch.meter.numStreams?.value ?? (levels.length || 1));
+        for (let idx = 0; idx < streams.length; idx++) drawBar(streams[idx], levels[idx] ?? 0);
+      }, { now: true });
+      group.on(ch.meter.peak, () => {
+        const peaks = ch.meter.peak.value ?? [];
+        for (let idx = 0; idx < streams.length; idx++) drawPeak(idx, peaks[idx] ?? 0);
+      }, { now: true });
+      // LUNA holds the clip flag and the wire cannot reset it, so a click only hides
+      // the light until the flags change again.
+      group.on(ch.meter.clip, () => {
+        meterEl.classList.toggle('clip', (ch.meter.clip.value ?? []).some(Boolean));
+      }, { now: true });
+      group.on(ch.meter.numStreams, () => {
+        ensureStreams(ch.meter.numStreams.value ?? 1);
       });
-    } else {
-      ensureStreams(1);
+      meterEl.onclick = () => meterEl.classList.remove('clip');
     }
 
     // Mute / Solo / Arm / Input Monitor
@@ -546,9 +562,9 @@ const $ = (id) => document.getElementById(id);
     const master = s.buses.items.find((b) => b.isMaster) ?? s.buses.items[0];
     const needleL = $('vu-needle-l');
     const needleR = $('vu-needle-r');
-    if (master?.meter && needleL && needleR) {
-      page.on(master.meter, (m) => {
-        const levels = m?.levels ?? [];
+    if (master?.meter && needleL && needleR && !document.body.classList.contains('is-remote')) {
+      page.on(master.meter, () => {
+        const levels = master.meter.level.value ?? [];
         const l = Math.max(0, Math.min(1, levels[0] ?? 0));
         const r = Math.max(0, Math.min(1, levels[1] ?? l));
         needleL.style.transform = `rotate(${(-42 + l * 84).toFixed(1)}deg)`;
